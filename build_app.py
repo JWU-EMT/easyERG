@@ -128,10 +128,19 @@ HTML = """<!DOCTYPE html>
               font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif; }
   header { position:sticky; top:0; z-index:5; background:var(--bg);
            padding:12px 14px 8px; border-bottom:1px solid var(--line); }
-  .hrow { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
-  .hbtns { display:flex; gap:6px; flex:none; flex-wrap:wrap; justify-content:flex-end; }
+  .hrow { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .hbtns { position:relative; flex:none; }
   .hbtn { background:transparent; color:var(--muted); border:1px solid var(--line);
           border-radius:8px; padding:4px 10px; font-size:12px; cursor:pointer; white-space:nowrap; }
+  .menubtn { font-size:18px; line-height:1; padding:5px 11px; }
+  .menu { position:absolute; right:0; top:calc(100% + 6px); display:flex; flex-direction:column;
+          min-width:170px; background:var(--panel); border:1px solid var(--line); border-radius:10px;
+          overflow:hidden; z-index:30; box-shadow:0 8px 24px rgba(0,0,0,.45); }
+  .menu[hidden] { display:none; }
+  .mi { background:transparent; color:var(--txt); border:none; border-top:1px solid var(--line);
+        padding:13px 16px; text-align:left; font-size:15px; cursor:pointer; white-space:nowrap; }
+  .mi:first-child { border-top:none; }
+  .mi:hover { background:var(--orgdim); color:var(--org); }
   .hbtn:hover { color:var(--org); border-color:var(--org); }
   .modal { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.6);
            display:none; align-items:center; justify-content:center; padding:18px; }
@@ -268,6 +277,7 @@ HTML = """<!DOCTYPE html>
   .star { color:var(--muted); margin-left:6px; }
   .star.on { color:var(--org); }
   @media (max-width:680px){
+    .tagline{display:none;}
     main{flex-direction:column; height:auto;}
     #leftcol{width:100%; max-width:none; border-right:none; border-bottom:1px solid var(--line);}
     #guidewrap{min-height:70vh;}
@@ -281,12 +291,15 @@ HTML = """<!DOCTYPE html>
 <body>
 <header>
   <div class="hrow">
-    <div class="title"><b>ERG 2024</b> Quick Lookup &mdash; reference only, verify against the book</div>
+    <div class="title"><b>ERG 2024</b> Quick Lookup<span class="tagline"> &mdash; reference only, verify against the book</span></div>
     <div class="hbtns">
-      <button class="hbtn" id="faBtn" title="General First Aid">First&nbsp;Aid</button>
-      <button class="hbtn" id="placardBtn" title="Identify by placard">Placard&nbsp;ID</button>
-      <button class="hbtn" id="setBtn" title="Settings">Settings</button>
-      <button class="hbtn" id="aboutBtn" title="About this tool">About</button>
+      <button class="hbtn menubtn" id="menuBtn" aria-label="Menu" title="Menu">&#9776;</button>
+      <div id="menu" class="menu" hidden>
+        <button class="mi" id="faBtn">First Aid</button>
+        <button class="mi" id="placardBtn">Placard ID</button>
+        <button class="mi" id="setBtn">Settings</button>
+        <button class="mi" id="aboutBtn">About</button>
+      </div>
     </div>
   </div>
   <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
@@ -704,6 +717,15 @@ function openModal(id){ document.getElementById(id).hidden=false; }
 function closeModals(){ document.querySelectorAll('.modal').forEach(m=>m.hidden=true); }
 document.getElementById('aboutBtn').addEventListener('click',()=>openModal('aboutOverlay'));
 document.getElementById('setBtn').addEventListener('click',()=>{ syncSeg(); openModal('setOverlay'); });
+// Header overflow menu
+const menuEl = document.getElementById('menu');
+const menuBtn = document.getElementById('menuBtn');
+menuBtn.addEventListener('click', e => { e.stopPropagation(); menuEl.hidden = !menuEl.hidden; });
+menuEl.addEventListener('click', e => { if(e.target.closest('.mi')) menuEl.hidden = true; });
+document.addEventListener('click', e => {
+  if(!menuEl.hidden && !e.target.closest('#menu') && !e.target.closest('#menuBtn')) menuEl.hidden = true;
+});
+
 document.getElementById('placardBtn').addEventListener('click',()=>{ qEl.value=''; lastQ=''; renderLeft(); showPlacards(); });
 document.getElementById('faBtn').addEventListener('click',()=>{ renderFA(); openModal('faOverlay'); });
 document.getElementById('faBody').addEventListener('click',e=>{ const b=e.target.closest('.fa-src'); if(b) window.open(PDF_FILE+'#page='+b.dataset.page,'_blank'); });
@@ -712,7 +734,7 @@ document.querySelectorAll('.modal').forEach(ov=>{
   ov.addEventListener('click',e=>{ if(e.target===ov) ov.hidden=true; });
   const c=ov.querySelector('.modalclose'); if(c) c.addEventListener('click',()=>ov.hidden=true);
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModals(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeModals(); menuEl.hidden=true; } });
 
 // Settings: distance units + display theme
 function syncSeg(){
