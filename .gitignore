@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+
+# Scratch / exploratory scripts (not part of the build pipeline)
+debug_merged.py
+extract_erg.py
+find_sections.py
+peek_boundaries.py
+peek_pages.py
+raw_pages.py
+
+# Temp render images
+_*.png
