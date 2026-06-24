@@ -96,6 +96,14 @@ HTML = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>ERG 2024 Quick Lookup</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#13151a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="ERG 2024">
 <style>
   :root { --bg:#13151a; --panel:#1c1f26; --line:#2b2f38; --txt:#e8eaed;
           --muted:#9aa0aa; --org:#ff7a18; --orgdim:#3a2410; --blue:#5aa9ff;
@@ -655,6 +663,11 @@ document.getElementById('themeSeg').addEventListener('click',e=>{
 applyTheme();
 renderLeft();
 if(getFlag('erg_welcome_seen')) gEl.innerHTML = PLACEHOLDER; else showWelcome();
+
+// PWA: register service worker (HTTPS/localhost only; ignored on file://)
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
 </script>
 </body>
 </html>
