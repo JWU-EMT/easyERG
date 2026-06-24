@@ -13,6 +13,7 @@ blue   = json.loads(Path("erg_blue.json").read_text(encoding="utf-8"))
 yellow = json.loads(Path("erg_yellow.json").read_text(encoding="utf-8"))
 guides = json.loads(Path("erg_guides.json").read_text(encoding="utf-8"))
 table1 = json.loads(Path("erg_table1.json").read_text(encoding="utf-8"))
+firstaid = json.loads(Path("erg_firstaid.json").read_text(encoding="utf-8"))
 
 
 def norm(s):
@@ -87,7 +88,8 @@ PLACARDS = [
     ]},
 ]
 
-DATA = {"materials": materials, "guides": guides_by_num, "table1": table1, "placards": PLACARDS}
+DATA = {"materials": materials, "guides": guides_by_num, "table1": table1,
+        "placards": PLACARDS, "firstaid": firstaid}
 data_json = json.dumps(DATA, separators=(",", ":"), ensure_ascii=False)
 
 HTML = """<!DOCTYPE html>
@@ -134,9 +136,18 @@ HTML = """<!DOCTYPE html>
   .modal { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.6);
            display:none; align-items:center; justify-content:center; padding:18px; }
   .modal:not([hidden]) { display:flex; }
-  .modalcard { position:relative; max-width:460px; width:100%; background:var(--panel);
-               border:1px solid var(--line); border-top:3px solid var(--org);
+  .modalcard { position:relative; max-width:460px; width:100%; max-height:85vh; overflow:auto;
+               background:var(--panel); border:1px solid var(--line); border-top:3px solid var(--org);
                border-radius:14px; padding:22px 24px; }
+  #faBody h2 { margin:0 0 4px; color:var(--org); font-size:18px; }
+  #faBody .faref { color:var(--muted); font-size:12.5px; margin-bottom:8px; }
+  #faBody ul { margin:6px 0; padding-left:20px; }
+  #faBody ul.sub { margin:2px 0 8px; }
+  #faBody li { margin:4px 0; }
+  #faBody li.sub { color:var(--blue); list-style:none; position:relative; padding-left:14px; }
+  #faBody li.sub::before { content:"\\2013"; position:absolute; left:0; }
+  #faBody .fa-src { background:transparent; border:1px solid var(--org); color:var(--org);
+                    border-radius:8px; padding:5px 11px; font-size:13px; cursor:pointer; margin-top:6px; }
   .modalcard h2 { margin:0 0 10px; color:var(--org); font-size:18px; }
   .modalcard p { margin:0 0 12px; }
   .modalcard .fine { color:var(--muted); font-size:13px; }
@@ -166,7 +177,14 @@ HTML = """<!DOCTYPE html>
                cursor:pointer; }
   #tabs .tab.active { color:var(--org); border-bottom-color:var(--org); }
   #results { flex:1; overflow:auto; min-height:0; }
+  #guidewrap { flex:1; display:flex; flex-direction:column; min-height:0; }
   #guide { flex:1; overflow:auto; padding:18px 22px; }
+  .backbtn { display:none; position:sticky; top:0; z-index:2; width:100%; text-align:left;
+             background:var(--panel); color:var(--org); border:none;
+             border-bottom:1px solid var(--line); padding:11px 16px; font-size:15px;
+             font-weight:700; cursor:pointer; }
+  .falink { background:var(--orgdim); color:var(--org); border:1px solid var(--org);
+            border-radius:6px; padding:0 7px; font-size:12px; cursor:pointer; }
   .row { padding:11px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
   .row:hover, .row.sel { background:var(--panel); }
   .row .nm { font-weight:600; }
@@ -251,8 +269,12 @@ HTML = """<!DOCTYPE html>
   .star.on { color:var(--org); }
   @media (max-width:680px){
     main{flex-direction:column; height:auto;}
-    #leftcol{width:100%; max-width:none; max-height:45vh; border-right:none; border-bottom:1px solid var(--line);}
-    #guide{min-height:50vh;}
+    #leftcol{width:100%; max-width:none; border-right:none; border-bottom:1px solid var(--line);}
+    #guidewrap{min-height:70vh;}
+    .backbtn{display:block;}
+    /* show one screen at a time: list, or the open guide */
+    main.view-guide #leftcol{display:none;}
+    main:not(.view-guide) #guidewrap{display:none;}
   }
 </style>
 </head>
@@ -261,6 +283,7 @@ HTML = """<!DOCTYPE html>
   <div class="hrow">
     <div class="title"><b>ERG 2024</b> Quick Lookup &mdash; reference only, verify against the book</div>
     <div class="hbtns">
+      <button class="hbtn" id="faBtn" title="General First Aid">First&nbsp;Aid</button>
       <button class="hbtn" id="placardBtn" title="Identify by placard">Placard&nbsp;ID</button>
       <button class="hbtn" id="setBtn" title="Settings">Settings</button>
       <button class="hbtn" id="aboutBtn" title="About this tool">About</button>
@@ -278,7 +301,10 @@ HTML = """<!DOCTYPE html>
     </div>
     <div id="results"></div>
   </div>
-  <div id="guide"></div>
+  <div id="guidewrap">
+    <button id="backBtn" class="backbtn">&larr; Back to results</button>
+    <div id="guide"></div>
+  </div>
 </main>
 
 <div id="aboutOverlay" class="modal" hidden>
@@ -317,12 +343,23 @@ HTML = """<!DOCTYPE html>
   </div>
 </div>
 
+<div id="faOverlay" class="modal" hidden>
+  <div class="modalcard" role="dialog" aria-label="General First Aid">
+    <button class="modalclose" aria-label="Close">&times;</button>
+    <div id="faBody"></div>
+  </div>
+</div>
+
 <script>
 const DATA = __DATA__;
 const MAT = DATA.materials, GUIDES = DATA.guides;
 const T1 = DATA.table1 || {};
 const TIH = new Set(Object.keys(T1));   // IDs present in Green Table 1 == TIH materials
 const PLACARDS = DATA.placards || [];
+const FA = DATA.firstaid || {items:[]};
+const mainEl = document.querySelector('main');
+// On phones the list and guide stack; show one "screen" at a time.
+function setMobileView(showGuide){ mainEl.classList.toggle('view-guide', showGuide); }
 const qEl = document.getElementById('q');
 const resEl = document.getElementById('results');
 const gEl = document.getElementById('guide');
@@ -528,8 +565,32 @@ function openMaterial(m){
   renderGuide(m);
   addRecent(m);
   if(!lastQ.trim() && activeTab==='recent') renderTabList();
+  setMobileView(true);
 }
 function openGuideFor(label, gn){ openMaterial({name:label, guide:gn, ids:[]}); }
+
+// General First Aid (modal)
+function renderFA(){
+  const f = FA, items = f.items || [];
+  let h = '<h2>'+esc(f.title||'General First Aid')+'</h2>'+
+    '<div class="faref">Baseline guidance for hazmat incidents \\u2014 in addition to a guide\\u2019s own '+
+    'First Aid. ERG 2024, book page '+esc(String(f.book_page||''))+'. Verify against the ERG; not a substitute for training.</div><ul>';
+  let i=0;
+  while(i<items.length){
+    if(items[i].t==='bullet'){
+      h += '<li>'+esc(items[i].x); i++;
+      if(i<items.length && items[i].t==='sub'){
+        h += '<ul class="sub">';
+        while(i<items.length && items[i].t==='sub'){ h += '<li class="sub">'+esc(items[i].x)+'</li>'; i++; }
+        h += '</ul>';
+      }
+      h += '</li>';
+    } else { h += '<li class="sub">'+esc(items[i].x)+'</li>'; i++; }
+  }
+  h += '</ul>';
+  if(f.pdf_page) h += '<button class="fa-src" data-page="'+esc(String(f.pdf_page))+'">View source page</button>';
+  document.getElementById('faBody').innerHTML = h;
+}
 
 // Placard / hazard-class picker (renders into the guide pane).
 function showPlacards(){
@@ -551,6 +612,7 @@ function showPlacards(){
   }
   h += '<div class="t1note">Numbered placard or orange panel? Type the 4-digit ID in the search box \\u2014 that\\u2019s more specific.</div></div>';
   gEl.innerHTML = h; gEl.scrollTop = 0; curMat = null;
+  setMobileView(true);
 }
 
 function renderGuide(m){
@@ -568,12 +630,13 @@ function renderGuide(m){
           `<span class="sub2">(orange Guides section${pp.length?` &middot; digital PDF p. ${pp.join('\\u2013')}`:''})</span>`+
           (pp.length?`<button class="srcbtn" id="srcBtn" data-page="${pp[0]}">View source page</button>`:'')+`</div>`;
   html += renderT1(m.ids);
+  const faTag = s => /General First Aid/i.test(s) ? ' <button class="falink">View</button>' : '';
   let open=false;
   for(const it of g.items){
     if(it.t==='section'){ if(open){html+='</ul>';open=false;} html+='<div class="sec">'+esc(it.x)+'</div>'; }
     else if(it.t==='subhead'){ if(open){html+='</ul>';open=false;} html+='<div class="sub">'+esc(it.x)+'</div>'; }
-    else if(it.t==='bullet'){ if(!open){html+='<ul class="b">';open=true;} html+='<li>'+esc(it.x)+'</li>'; }
-    else { if(open){html+='</ul>';open=false;} html+='<div class="txt">'+esc(it.x)+'</div>'; }
+    else if(it.t==='bullet'){ if(!open){html+='<ul class="b">';open=true;} html+='<li>'+esc(it.x)+faTag(it.x)+'</li>'; }
+    else { if(open){html+='</ul>';open=false;} html+='<div class="txt">'+esc(it.x)+faTag(it.x)+'</div>'; }
   }
   if(open) html+='</ul>';
   html += '<footer>Source: PHMSA Emergency Response Guidebook 2024, Guide '+esc(g.guide_number)+
@@ -591,6 +654,7 @@ function select(i){
 
 let t;
 qEl.addEventListener('input', ()=>{
+  setMobileView(false);              // typing returns to the results list on phones
   clearTimeout(t);
   t=setTimeout(()=>{
     lastQ=qEl.value; curResults=search(lastQ); selIdx=-1; renderLeft();
@@ -622,6 +686,7 @@ tabsEl.addEventListener('click', e=>{
 // guide-pane clicks: example chips, favorite toggle, view source page
 gEl.addEventListener('click', e=>{
   if(e.target.closest('#welcomeClose')){ setFlag('erg_welcome_seen'); gEl.innerHTML=PLACEHOLDER; return; }
+  if(e.target.closest('.falink')){ renderFA(); openModal('faOverlay'); return; }
   const pb=e.target.closest('.pbtn');
   if(pb){ openGuideFor(pb.dataset.label, pb.dataset.guide); return; }
   const chip=e.target.closest('.chip');
@@ -640,6 +705,9 @@ function closeModals(){ document.querySelectorAll('.modal').forEach(m=>m.hidden=
 document.getElementById('aboutBtn').addEventListener('click',()=>openModal('aboutOverlay'));
 document.getElementById('setBtn').addEventListener('click',()=>{ syncSeg(); openModal('setOverlay'); });
 document.getElementById('placardBtn').addEventListener('click',()=>{ qEl.value=''; lastQ=''; renderLeft(); showPlacards(); });
+document.getElementById('faBtn').addEventListener('click',()=>{ renderFA(); openModal('faOverlay'); });
+document.getElementById('faBody').addEventListener('click',e=>{ const b=e.target.closest('.fa-src'); if(b) window.open(PDF_FILE+'#page='+b.dataset.page,'_blank'); });
+document.getElementById('backBtn').addEventListener('click',()=>{ setMobileView(false); window.scrollTo(0,0); });
 document.querySelectorAll('.modal').forEach(ov=>{
   ov.addEventListener('click',e=>{ if(e.target===ov) ov.hidden=true; });
   const c=ov.querySelector('.modalclose'); if(c) c.addEventListener('click',()=>ov.hidden=true);

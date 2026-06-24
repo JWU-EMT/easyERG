@@ -1,0 +1,75 @@
+{
+  "title": "General First Aid",
+  "book_page": 150,
+  "pdf_page": 152,
+  "items": [
+    {
+      "t": "bullet",
+      "x": "Call 911 or emergency medical service."
+    },
+    {
+      "t": "bullet",
+      "x": "Ensure that medical personnel are aware of the material(s) involved, take precautions to protect themselves and avoid contamination."
+    },
+    {
+      "t": "bullet",
+      "x": "Move victim to fresh air if it can be done safely."
+    },
+    {
+      "t": "bullet",
+      "x": "Administer oxygen if breathing is difficult."
+    },
+    {
+      "t": "bullet",
+      "x": "If victim is not breathing:"
+    },
+    {
+      "t": "sub",
+      "x": "DO NOT perform mouth-to-mouth resuscitation; the victim may have ingested or inhaled the substance."
+    },
+    {
+      "t": "sub",
+      "x": "If equipped and pulse detected, wash face and mouth, then give artificial respiration using a proper respiratory medical device (bag-valve mask, pocket mask equipped with a one-way valve or other device)."
+    },
+    {
+      "t": "sub",
+      "x": "If no pulse detected or no respiratory medical device available, provide continuous compressions. Conduct a pulse check every two minutes or monitor for any signs of spontaneous respirations."
+    },
+    {
+      "t": "bullet",
+      "x": "Remove and isolate contaminated clothing and shoes."
+    },
+    {
+      "t": "bullet",
+      "x": "For minor skin contact, avoid spreading material on unaffected skin."
+    },
+    {
+      "t": "bullet",
+      "x": "In case of contact with substance, remove immediately by flushing skin or eyes with running water for at least 20 minutes."
+    },
+    {
+      "t": "bullet",
+      "x": "For severe burns, immediate medical attention is required."
+    },
+    {
+      "t": "bullet",
+      "x": "Effects of exposure (inhalation, ingestion, or skin contact) to substance may be delayed."
+    },
+    {
+      "t": "bullet",
+      "x": "Keep victim calm and warm."
+    },
+    {
+      "t": "bullet",
+      "x": "Keep victim under observation."
+    },
+    {
+      "t": "bullet",
+      "x": "For further assistance, contact your local Poison Control Center."
+    },
+    {
+      "t": "bullet",
+      "x": "Note: Basic Life Support (BLS) and Advanced Life Support (ALS) should be done by trained professionals."
+    }
+  ]
+}
