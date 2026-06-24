@@ -34,9 +34,10 @@
               font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif; }
   header { position:sticky; top:0; z-index:5; background:var(--bg);
            padding:12px 14px 8px; border-bottom:1px solid var(--line); }
-  .hbtns { position:absolute; top:10px; right:12px; display:flex; gap:6px; }
+  .hrow { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .hbtns { display:flex; gap:6px; flex:none; flex-wrap:wrap; justify-content:flex-end; }
   .hbtn { background:transparent; color:var(--muted); border:1px solid var(--line);
-          border-radius:8px; padding:4px 10px; font-size:12px; cursor:pointer; }
+          border-radius:8px; padding:4px 10px; font-size:12px; cursor:pointer; white-space:nowrap; }
   .hbtn:hover { color:var(--org); border-color:var(--org); }
   .modal { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.6);
            display:none; align-items:center; justify-content:center; padding:18px; }
@@ -57,7 +58,7 @@
                 border-left:1px solid var(--line); padding:11px 8px; cursor:pointer; font-size:14px; }
   .seg button:first-child { border-left:none; }
   .seg button.on { background:var(--org); color:#000; font-weight:800; }
-  .title { font-size:14px; color:var(--muted); letter-spacing:.5px; }
+  .title { font-size:14px; color:var(--muted); letter-spacing:.5px; flex:1; min-width:0; padding-top:5px; }
   .title b { color:var(--org); }
   #q { width:100%; margin-top:8px; padding:14px 16px; font-size:18px;
        background:var(--panel); color:var(--txt); border:1px solid var(--line);
@@ -165,12 +166,14 @@
 </head>
 <body>
 <header>
-  <div class="hbtns">
-    <button class="hbtn" id="placardBtn" title="Identify by placard">Placard&nbsp;ID</button>
-    <button class="hbtn" id="setBtn" title="Settings">Settings</button>
-    <button class="hbtn" id="aboutBtn" title="About this tool">About</button>
+  <div class="hrow">
+    <div class="title"><b>ERG 2024</b> Quick Lookup &mdash; reference only, verify against the book</div>
+    <div class="hbtns">
+      <button class="hbtn" id="placardBtn" title="Identify by placard">Placard&nbsp;ID</button>
+      <button class="hbtn" id="setBtn" title="Settings">Settings</button>
+      <button class="hbtn" id="aboutBtn" title="About this tool">About</button>
+    </div>
   </div>
-  <div class="title"><b>ERG 2024</b> Quick Lookup &mdash; reference only, verify against the book</div>
   <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
          placeholder="Type a material name or 4-digit UN/NA ID&hellip;" autofocus>
   <div class="hint">e.g. <i>chlorine</i>, <i>gasolne</i> (typos ok), <i>1075</i>, <i>propane</i></div>
